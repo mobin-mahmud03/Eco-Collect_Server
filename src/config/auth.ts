@@ -4,8 +4,14 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { jwt } from "better-auth/plugins/jwt";
 import { mongoClient, mongoDb } from "./db.js";
 
-const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
-const betterAuthUrl = process.env.BETTER_AUTH_URL || "http://localhost:5000";
+const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:3000").replace(
+  /\/+$/,
+  ""
+);
+const betterAuthUrl = (process.env.BETTER_AUTH_URL || frontendUrl).replace(
+  /\/+$/,
+  ""
+);
 const isHttps = betterAuthUrl.startsWith("https://");
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -16,11 +22,14 @@ export const auth = betterAuth({
   database: mongodbAdapter(mongoDb, {
     client: mongoClient,
   }),
-  trustedOrigins: [frontendUrl],
+  trustedOrigins: Array.from(new Set([frontendUrl, betterAuthUrl])),
+  onAPIError: {
+    errorURL: `${frontendUrl}/login`,
+  },
   advanced: {
     useSecureCookies: isHttps,
     defaultCookieAttributes: {
-      sameSite: isHttps ? "none" : "lax",
+      sameSite: "lax",
       secure: isHttps,
       httpOnly: true,
       path: "/",
