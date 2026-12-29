@@ -6,6 +6,7 @@ import { mongoClient, mongoDb } from "./db.js";
 
 const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
 const betterAuthUrl = process.env.BETTER_AUTH_URL || "http://localhost:5000";
+const isHttps = betterAuthUrl.startsWith("https://");
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 
@@ -16,6 +17,15 @@ export const auth = betterAuth({
     client: mongoClient,
   }),
   trustedOrigins: [frontendUrl],
+  advanced: {
+    useSecureCookies: isHttps,
+    defaultCookieAttributes: {
+      sameSite: isHttps ? "none" : "lax",
+      secure: isHttps,
+      httpOnly: true,
+      path: "/",
+    },
+  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 6,
